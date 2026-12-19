@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Утренняя планёрка</title>
+<style>
+  :root { --bg:#141526; --tile:#25263f; --line:#3a3c66; --edge:#7b7ff0; --text:#f1f2fa; --muted:#9a9cc0;
+          --accent:#7c5cff; --talk:#9da2ff; --red:#e5394d; --ava:#f6e3d6; --mark:#e0663f; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+         display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:10px 16px; }
+  header .logo { width:30px; height:30px; border-radius:8px; background:var(--accent); display:flex; align-items:center;
+                 justify-content:center; font-weight:700; }
+  header h1 { font-size:16px; margin:0; line-height:1.2; }
+  header small { color:var(--muted); font-size:12px; display:block; }
+  #status { margin-left:auto; color:var(--muted); font-size:13px; text-align:right; }
+  .wrap { flex:1; display:flex; gap:14px; padding:0 16px; min-height:0; }
+  .stage { flex:1; display:flex; flex-direction:column; gap:12px; min-height:0; position:relative; }
+  .tile { background:var(--tile); border:2px solid var(--line); border-radius:16px; position:relative; overflow:hidden;
+          display:flex; align-items:center; justify-content:center; flex-direction:column; transition:border-color .2s, box-shadow .2s; }
+  .tile .label { position:absolute; left:10px; bottom:10px; background:rgba(10,10,25,.72); padding:3px 9px; border-radius:6px;
+                 font-size:13px; font-weight:600; }
+  #grid .tile { cursor:pointer; }
+  #grid .tile:hover { border-color:var(--edge); }
+  .tile .hand { position:absolute; top:8px; right:10px; font-size:26px; display:none; animation:hb 1.2s ease-in-out infinite; }
+  .tile.raised .hand { display:block; }
+  .tile.raised { border-color:#f5c451; }
+  @keyframes hb { 0%,100% { transform:rotate(-8deg) } 50% { transform:rotate(10deg) } }
+  .tile.talking { border-color:var(--talk); box-shadow:0 0 0 3px rgba(157,162,255,.35), 0 0 28px rgba(124,92,255,.35); }
+  #me { flex:0 0 30%; min-height:160px; }
+  #me video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; }
+  #me.cam video { display:block; }
+  #me.cam .me-ava { display:none; }
+  #me.listening { border-color:var(--accent); }
+  .me-ava { width:110px; height:110px; border-radius:50%; background:#3b3560; display:flex; align-items:center;
+            justify-content:center; font-size:54px; }
+  #grid { flex:1; display:flex; flex-wrap:wrap; justify-content:center; align-content:stretch; gap:12px; min-height:0; }
+  #grid .tile { flex:0 0 calc((100% - 24px) / 3); min-height:120px; padding-bottom:26px; }
+  .ava { width:80px; height:80px; border-radius:50%; background:var(--ava); display:flex; align-items:center; justify-content:center;
+         font-size:38px; box-shadow:0 0 0 6px rgba(246,227,214,.08); }
+  .wave { display:flex; gap:3px; height:18px; align-items:center; margin-top:10px; }
+  .wave i { width:4px; height:6px; border-radius:2px; background:var(--talk); opacity:.6; }
+  .talking .wave i { animation:wv .9s ease-in-out infinite; opacity:1; }
+  .talking .wave i:nth-child(2) { animation-delay:.15s } .talking .wave i:nth-child(3) { animation-delay:.3s }
+  .talking .wave i:nth-child(4) { animation-delay:.45s } .talking .wave i:nth-child(5) { animation-delay:.6s }
+  @keyframes wv { 0%,100% { height:5px } 50% { height:18px } }
+  #cap { background:#1f2038; border:1px solid var(--line); border-radius:14px; padding:10px 14px; min-height:64px; }
+  #cap b { display:block; color:var(--edge); font-size:13px; }
+  #cap span { font-size:17px; font-weight:600; }
+  #interim { color:var(--muted); font-size:13px; min-height:18px; }
+  #chip { display:none; position:absolute; top:10px; left:10px; background:rgba(10,10,25,.8); border:1px solid var(--edge);
+          border-radius:20px; padding:4px 6px 4px 12px; font-size:13px; font-weight:600; z-index:2; }
+  #chip button { background:none; border:0; color:var(--muted); cursor:pointer; font-size:14px; }
+  #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .15s; }
+  .bar { display:flex; justify-content:center; align-items:center; gap:12px; padding:12px 0 16px; }
+  .round { width:52px; height:52px; border-radius:50%; background:#2b2c48; border:0; color:#fff; font-size:22px; cursor:pointer; }
+  .round.off { background:#4a2633; }
+  .round:disabled { opacity:.45; cursor:default; }
+  .leave { background:var(--red); color:#fff; border:0; border-radius:26px; height:52px; padding:0 24px; font-size:15px;
+           font-weight:700; cursor:pointer; }
+  aside { width:340px; background:#1c1d33; border:1px solid var(--line); border-radius:16px; display:flex; flex-direction:column;
+          min-height:0; margin-bottom:16px; }
+  aside.hidden { display:none; }
+  #log { flex:1; overflow:auto; padding:12px; }
+  .msg { margin:0 0 10px; }
+  .msg b { display:block; font-size:12px; color:var(--muted); }
+  .msg.user b { color:var(--accent); }
+  form { display:flex; gap:8px; padding:10px; border-top:1px solid var(--line); }
+  input { flex:1; background:#121327; border:1px solid var(--line); color:var(--text); border-radius:10px; padding:10px; font-size:14px; }
+  form button { background:var(--accent); border:0; color:#fff; border-radius:10px; padding:0 14px; cursor:pointer; }
+  #intro { position:absolute; inset:0; background:rgba(20,21,38,.82); display:flex; align-items:center; justify-content:center;
+           flex-direction:column; gap:14px; z-index:5; border-radius:16px; text-align:center; padding:20px; }
+  #intro button { background:var(--accent); color:#fff; border:0; border-radius:14px; padding:14px 28px; font-size:17px;
+                  font-weight:700; cursor:pointer; }
+  #intro p { color:var(--muted); max-width:420px; margin:0; }
+  @media (max-width:900px) {
+    body { height:auto; min-height:100%; } .wrap { flex-direction:column; } aside { width:auto; height:50vh; }
+    #me { flex:0 0 200px; }
+    #grid .tile { flex:0 0 calc((100% - 12px) / 2); min-height:140px; }
+    .ava { width:64px; height:64px; font-size:30px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">S</div>
+  <div><h1>Утренняя планёрка</h1><small id="today"></small></div>
+  <span id="status">Готово к началу</span>
+</header>
+<div class="wrap">
+  <section class="stage">
+    <div class="tile" id="me">
+      <video id="cam" autoplay muted playsinline></video>
+      <div class="me-ava">🧑‍💼</div>
+      <span class="label" id="me-name">Директор</span>
+      <div id="chip">📦 <span id="chip-text"></span> <button id="chipX" title="Убрать товар">✕</button></div>
+      <div id="flash"></div>
+    </div>
+    <div id="grid"></div>
+    <div id="cap"><b id="cap-who">Планёрка</b><span id="cap-text">Нажмите «Начать планёрку»</span>
+      <div id="interim"></div></div>
+    <div id="intro">
+      <button id="start">▶ Начать планёрку</button>
+      <p>Разрешите браузеру камеру и микрофон. Говорите по-русски — отвечает тот, к кому вы обратились,
+        или тот, чья это тема.</p>
+      <p>Товары: покажите в камеру и скажите «Запомни 1001» (или 📸), потом «Что это?» (или 🔍).</p>
+    </div>
+  </section>
+  <aside id="chat" class="hidden">
+    <div id="log"></div>
+    <form id="form"><input id="text" placeholder="Написать вопрос…" autocomplete="off"><button type="submit">➤</button></form>
+  </aside>
+</div>
+<div class="bar">
+  <button class="round off" id="camBtn" title="Камера">📷</button>
+  <button class="round off" id="mic" title="Микрофон" disabled>🎙</button>
+  <button class="round" id="stop" title="Перебить / тишина" disabled>✋</button>
+  <button class="round" id="rememberBtn" title="Запомнить товар (покажите в камеру)" disabled>📸</button>
+  <button class="round" id="whatBtn" title="Что это за товар?" disabled>🔍</button>
+  <button class="round" id="reportsBtn" title="Все по очереди: доклады" disabled>📋</button>
+  <button class="round" id="chatBtn" title="Переписка">💬</button>
+  <button class="leave" id="leave">Завершить</button>
+</div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+const BOSS = "Директор";
+const ROLES = {
+  analyst: {name: "Аналитик", emoji: "📊"}, logist: {name: "Логист", emoji: "📦"},
+  marketer: {name: "Маркетолог", emoji: "📣"}, client: {name: "Клиентский менеджер", emoji: "💬"},
+  trends: {name: "Трендовик", emoji: "🔎"}};
+const $ = id => document.getElementById(id);
+const history = [];
+let queue = [], speaking = false, busy = false, micOn = false, audio = null, rec = null, gen = 0, stream = null;
+let product = null;   // товар, который сейчас показан в камеру
+const hands = {};     // кто «поднял руку»: role → {text, sticky}
+
+$("today").textContent = new Date().toLocaleDateString("ru-RU", {day: "numeric", month: "long", weekday: "long"});
+for (const [k, r] of Object.entries(ROLES)) {
+  const d = document.createElement("div");
+  d.className = "tile"; d.id = "t-" + k;
+  d.innerHTML = `<div class="ava">${r.emoji}</div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div>` +
+                `<span class="label">${r.name}</span><span class="hand">✋</span>`;
+  d.title = "Дать слово: " + r.name;
+  d.onclick = () => giveWord(k);
+  $("grid").appendChild(d);
+}
+
+function status(t) { $("status").textContent = t; }
+function showCap(who, text) { $("cap-who").textContent = who; $("cap-text").textContent = text; }
+function talking(keys) {
+  document.querySelectorAll(".tile.talking").forEach(t => t.classList.remove("talking"));
+  for (const k of keys) $("t-" + k)?.classList.add("talking");
+}
+function addLog(role, text) {
+  history.push({role, text});
+  const p = document.createElement("p");
+  p.className = "msg " + (role === "user" ? "user" : "");
+  p.innerHTML = "<b></b><span></span>";
+  p.querySelector("b").textContent = role === "user" ? BOSS : role === "all" ? "Все" : (ROLES[role] || {}).name || role;
+  p.querySelector("span").textContent = text;
+  $("log").appendChild(p); $("log").scrollTop = $("log").scrollHeight;
+}
+
+async function post(path, body) {
+  const r = await fetch("/meet/api/" + path, {method: "POST", headers: {"Content-Type": "application/json",
+    "X-Meet-Token": TOKEN}, body: JSON.stringify(body || {})});
+  if (path === "tts") { if (!r.ok) throw new Error("tts"); return await r.blob(); }
+  const js = await r.json().catch(() => ({error: "HTTP " + r.status}));
+  if (!r.ok || js.error) throw new Error(js.error || ("HTTP " + r.status));
+  return js;
+}
+function playBlob(blob) {
+  return new Promise(res => {
+    const a = new Audio(URL.createObjectURL(blob));
+    a.onended = a.onerror = a.onpause = res; a.play().catch(res);
+    if (!audio) audio = a;
+  });
+}
+function browserSpeak(text) {
+  return new Promise(res => {
+    if (!window.speechSynthesis) return res();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; u.onend = u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+
+// ---------- «Все: Доброе утро» — все голоса разом, как на настоящей планёрке
+async function greet() {
+  const my = gen, text = `Доброе утро, ${BOSS}!`;
+  const blobs = await Promise.all(Object.keys(ROLES).map(role => post("tts", {role, text}).catch(() => null)));
+  if (my !== gen) return;
+  showCap("Все", text); addLog("all", text); talking(Object.keys(ROLES));
+  const got = blobs.filter(Boolean);
+  const players = got.map(b => new Audio(URL.createObjectURL(b)));
+  window._greet = players;
+  await (got.length ? Promise.all(players.map(a => new Promise(res => { a.onended = a.onerror = a.onpause = res;
+                                                                       a.play().catch(res); })))
+                    : browserSpeak(text));
+  window._greet = null;
+  if (my === gen) talking([]);
+}
+
+// ---------- поднятые руки: говорят, только когда дадите слово
+function raiseHand(rep, sticky) {
+  hands[rep.role] = {text: rep.text, sticky: !!sticky};
+  $("t-" + rep.role)?.classList.add("raised");
+}
+function lowerHand(role) { delete hands[role]; $("t-" + role)?.classList.remove("raised"); }
+function clearHands() { for (const k of Object.keys(hands)) if (!hands[k].sticky) lowerHand(k); }
+function handsStatus() {
+  const names = Object.keys(hands).map(k => ROLES[k].name);
+  return names.length ? `✋ Руку подняли: ${names.join(", ")} — нажмите или скажите «${names[0]}, говорите»` : "";
+}
+
+// ---------- ответы по очереди
+function enqueue(replies, sticky) {
+  for (const rep of replies) {
+    if (rep.raised) { raiseHand(rep, sticky); continue; }
+    rep.audio = post("tts", rep).catch(() => null); queue.push(rep);
+  }
+  if (!speaking) playNext();
+}
+function giveWord(role) {
+  if (!$("intro").style.display) return;            // планёрка ещё не начата
+  const h = hands[role];
+  if (h) {
+    lowerHand(role); stopTalking();
+    addLog("user", `${ROLES[role].name}, говорите.`);
+    enqueue([{role, text: h.text}]);
+    return;
+  }
+  say(`${ROLES[role].name}, вам слово.`, role);
+}
+// «Логист, говорите» / «говорите» (если руку поднял один) / «Маркетолог, вам слово»
+const NAMES = {analyst: /аналитик/i, logist: /логист/i, marketer: /маркетолог/i, client: /клиент/i, trends: /трендовик|тренд/i};
+const PERMIT = /(говори|скажи|слушаю|слово|давай|прошу|пожалуйста|докладыва)/i;
+function permitted(text) {
+  if (!PERMIT.test(text) || text.split(/\s+/).length > 6) return null;
+  const named = Object.keys(NAMES).filter(k => NAMES[k].test(text));
+  if (named.length === 1) return named[0];
+  const raised = Object.keys(hands);
+  return !named.length && raised.length === 1 ? raised[0] : null;
+}
+async function playNext() {
+  const my = gen, rep = queue.shift();
+  talking([]);
+  speaking = true; pauseMic();
+  if (!rep) { speaking = false; status(handsStatus() || (micOn ? "Слушаю вас…" : "Ваш ход")); resumeMic(); return; }
+  const shown = (rep.action ? (rep.action.ok ? "📨 " : "⚠️ ") : "") + rep.text;
+  addLog(rep.role, shown); showCap((ROLES[rep.role] || {}).name, shown); talking([rep.role]);
+  status((ROLES[rep.role] || {}).name + " говорит…");
+  const blob = await rep.audio;
+  if (my !== gen) return;
+  audio = null;
+  if (blob) await playBlob(blob); else await browserSpeak(rep.text);
+  if (my === gen) playNext();
+}
+function stopTalking() {
+  gen++; queue = [];
+  if (audio) { audio.pause(); audio = null; }
+  (window._greet || []).forEach(a => a.pause());
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  talking([]); speaking = false;
+}
+
+// ---------- вопрос руководителя
+async function say(text, to) {
+  text = text.trim();
+  if (!text || busy) return;
+  if (!to) {
+    const who = permitted(text);
+    if (who && hands[who]) {
+      const held = hands[who].text;
+      stopTalking(); lowerHand(who); addLog("user", text); showCap(BOSS, text);
+      enqueue([{role: who, text: held}]); return;
+    }
+    if (who) to = who;
+  }
+  const rem = text.match(/^\s*(запомни(?:ть)?|запиши)\s*(?:товар|это|артикул)?\s*[:,-]?\s*(.+)$/i);
+  if (rem) return rememberProduct(rem[2]);
+  if (/(что это|что за товар|это какой|какой это товар|узнай товар|посмотри на товар)/i.test(text)) return whatIsIt(text);
+  stopTalking();
+  const past = history.filter(h => h.role !== "all");
+  addLog("user", text); showCap(BOSS, text); clearHands();
+  busy = true; status(to ? ROLES[to].name + " думает…" : "Думают…");
+  try { enqueue((await post("ask", {text, history: past, product, to: to || null})).replies || []); }
+  catch (e) { status("Ошибка: " + e.message); }
+  finally { busy = false; }
+}
+
+// ---------- микрофон (распознавание речи браузера, ru-RU)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IS_YANDEX = /YaBrowser/i.test(navigator.userAgent);
+const NOT_CHROME = "Распознавание речи в этом браузере не работает — откройте ссылку в Google Chrome " +
+                   "(или пишите вопросы в переписке 💬)";
+let micErrors = 0;
+function setMic(on) {
+  micOn = on; $("mic").classList.toggle("off", !on);
+  if (on) resumeMic(); else pauseMic();
+}
+function pauseMic() { $("me").classList.remove("listening"); if (rec) { try { rec.abort(); } catch (e) {} rec = null; } }
+function resumeMic() {
+  if (!micOn || speaking || busy || rec || !SR) return;
+  rec = new SR(); rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = true;
+  rec.onaudiostart = () => { micErrors = 0; $("interim").textContent = "🎙 Слушаю…"; };
+  rec.onresult = ev => {
+    let interim = "", final = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) final += t; else interim += t;
+    }
+    $("interim").textContent = interim;
+    if (final.trim()) { $("interim").textContent = ""; say(final); }
+  };
+  rec.onerror = ev => {
+    if (ev.error === "no-speech" || ev.error === "aborted") return;
+    const why = {
+      "not-allowed": "Нет доступа к микрофону: нажмите на значок замка в адресной строке → Микрофон → Разрешить",
+      "service-not-allowed": NOT_CHROME,
+      "network": NOT_CHROME,
+      "audio-capture": "Микрофон не найден — проверьте, что он подключён и не занят другой программой",
+      "language-not-supported": NOT_CHROME,
+    }[ev.error] || ("Микрофон: ошибка " + ev.error);
+    micErrors++;
+    status(why); $("interim").textContent = why;
+    if (ev.error !== "network" || micErrors >= 3) setMic(false);
+  };
+  rec.onend = () => { rec = null; setTimeout(resumeMic, 300); };
+  try { rec.start(); $("me").classList.add("listening"); status(handsStatus() || "Слушаю вас…"); } catch (e) { rec = null; }
+}
+
+// ---------- камера (только у вас на экране, никуда не отправляется)
+async function setCam(on) {
+  if (on && !stream) {
+    try { stream = await navigator.mediaDevices.getUserMedia({video: true}); $("cam").srcObject = stream; }
+    catch (e) { status("Камера недоступна"); }
+  } else if (!on && stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("me").classList.toggle("cam", !!stream); $("camBtn").classList.toggle("off", !stream);
+}
+
+$("start").onclick = async () => {
+  stopTalking(); $("intro").style.display = "none"; busy = true;
+  setCam(true);
+  status("Собираю данные магазина (до 2–3 минут в первый раз)…");
+  const started = post("start", {});
+  await greet();
+  showCap("Планёрка", "Собираю данные магазина…");
+  try {
+    const js = await started;
+    busy = false;
+    $("mic").disabled = false; $("stop").disabled = false;
+    $("rememberBtn").disabled = false; $("whatBtn").disabled = false; $("reportsBtn").disabled = false;
+    if (SR) setMic(true); else status("Браузер не распознаёт речь — пишите вопросы в переписке 💬");
+    showCap("Планёрка", "Сотрудники ждут вашего слова: задайте вопрос, нажмите на сотрудника или 📋 — доклады всех.");
+    enqueue(js.replies || [], true);
+  } catch (e) {
+    busy = false; status("Ошибка: " + e.message);
+    $("intro").style.display = ""; $("start").textContent = "🔄 Попробовать снова";
+  }
+};
+$("camBtn").onclick = () => setCam(!stream);
+$("mic").onclick = () => setMic(!micOn);
+$("stop").onclick = () => { stopTalking(); status("Тишина — говорите"); resumeMic(); };
+$("reportsBtn").onclick = () => say("Все по очереди коротко доложите главное по своей зоне.");
+$("chatBtn").onclick = () => $("chat").classList.toggle("hidden");
+// ---------- товары с камеры
+function frame() {
+  const v = $("cam");
+  if (!stream || !v.videoWidth) return null;
+  const k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  $("flash").style.opacity = .5; setTimeout(() => $("flash").style.opacity = 0, 120);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+async function needCam() {
+  if (!stream) await setCam(true);
+  for (let i = 0; i < 20 && !$("cam").videoWidth; i++) await new Promise(r => setTimeout(r, 100));
+  if (!frame()) { status("Включите камеру 📷"); return false; }
+  return true;
+}
+function setProduct(p) {
+  product = p;
+  $("chip").style.display = p ? "block" : "none";
+  if (p) $("chip-text").textContent = p.article + (p.confidence && p.confidence !== "high" ? " (?)" : "");
+}
+async function rememberProduct(article) {
+  article = (article || "").trim().replace(/[.!?]+$/, "");
+  if (!article || busy) return;
+  if (!(await needCam())) return;
+  stopTalking(); busy = true;
+  addLog("user", "Запомни: " + article); showCap(BOSS, "Запомни: " + article);
+  status("Снимаю — поворачивайте товар…");
+  const images = [];
+  for (let i = 0; i < 4; i++) { images.push(frame()); await new Promise(r => setTimeout(r, 700)); }
+  status("Сохраняю…");
+  try {
+    const js = await post("remember", {article, images});
+    setProduct(null); enqueue(js.replies || []);
+  } catch (e) { status("Не запомнил: " + e.message); showCap("Логист", "Не запомнил: " + e.message); }
+  finally { busy = false; resumeMic(); }
+}
+async function whatIsIt(question) {
+  if (busy) return;
+  if (!(await needCam())) return;
+  stopTalking(); busy = true;
+  const past = history.filter(h => h.role !== "all");
+  const image = frame();
+  if (question) { addLog("user", question); showCap(BOSS, question); }
+  status("Смотрю на товар…");
+  try {
+    const js = await post("identify", {image, text: question || "", history: past});
+    setProduct(js.product || null); enqueue(js.replies || []);
+  } catch (e) { status("Ошибка: " + e.message); }
+  finally { busy = false; resumeMic(); }
+}
+$("rememberBtn").onclick = () => {
+  const a = prompt("Артикул товара в камере (например 1001):");
+  if (a) rememberProduct(a);
+};
+$("whatBtn").onclick = () => whatIsIt("");
+$("chipX").onclick = () => setProduct(null);
+
+let saved = 0;
+$("leave").onclick = async () => {
+  stopTalking(); setMic(false); setCam(false);
+  showCap("Планёрка", "Планёрка завершена. Хорошего дня!");
+  $("intro").style.display = ""; $("start").textContent = "▶ Начать заново";
+  const past = history.filter(h => h.role !== "all").slice(saved);
+  if (!past.some(h => h.role === "user")) { status("Завершено"); return; }
+  status("Записываю решения…");
+  try {
+    const js = await post("finish", {history: past});
+    const n = (js.decisions || []).length;
+    status(n ? `Завершено. Решений: ${n} — отправил в Телеграм` : "Завершено. Решений не было");
+    if (n) addLog("analyst", "Решения: " + js.decisions.map(d => `${d.who}: ${d.text}${d.due ? " (" + d.due + ")" : ""}`).join("; "));
+    saved = history.length;
+  } catch (e) { status("Завершено, но решения не записал: " + e.message); }
+};
+$("form").onsubmit = ev => { ev.preventDefault(); const t = $("text").value; $("text").value = ""; say(t); };
+if (!SR || IS_YANDEX) $("interim").textContent = NOT_CHROME;
+</script>
+</body>
+</html>

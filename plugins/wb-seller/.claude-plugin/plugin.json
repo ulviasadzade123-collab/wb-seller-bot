@@ -1,0 +1,10 @@
+{
+  "name": "wb-seller",
+  "version": "0.2.0",
+  "description": "Wildberries seller assistant for a Wildberries shop: shop context, WB unit economics, analysis of the Telegram bot's CSV reports, card texts and review replies.",
+  "author": {
+    "name": "wb-seller-bot contributors"
+  },
+  "repository": "https://github.com/ulviasadzade123-collab/wb-seller-bot",
+  "keywords": ["wildberries", "marketplace", "fbs", "unit-economics", "seo"]
+}

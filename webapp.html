@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Панель магазина</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f5);
+    --text: var(--tg-theme-text-color, #1c1d1f);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --accent: var(--tg-theme-button-color, #7b3fe4);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: color-mix(in srgb, var(--hint) 18%, transparent);
+    --good: #1f9d55;
+    --bad: #d64545;
+    --warn: #c98a00;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg2); color: var(--text);
+         font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 10px 16px 0;
+           box-shadow: 0 1px 0 var(--line); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .tab { flex: 0 0 auto; border: 0; border-radius: 18px; padding: 7px 12px; font: inherit;
+         background: var(--bg2); color: var(--text); }
+  .tab.on { background: var(--accent); color: var(--accent-text); }
+  main { padding: 12px 16px 40px; max-width: 720px; margin: 0 auto; }
+  .card { background: var(--bg); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .label { color: var(--hint); font-size: 13px; }
+  .big { font-size: 28px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid .card { margin-bottom: 0; }
+  .grid .big { font-size: 21px; }
+  .grid + .card, .grid + .grid { margin-top: 12px; }
+  .bar { height: 10px; border-radius: 5px; background: var(--bg2); overflow: hidden; margin: 10px 0 6px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .tap { cursor: pointer; }
+  .row .name { font-weight: 600; overflow-wrap: anywhere; }
+  .sub { color: var(--hint); font-size: 13px; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  .muted { color: var(--hint); font-size: 13px; }
+  .tools { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; align-items: center; }
+  .chip { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px;
+          padding: 5px 11px; font: inherit; font-size: 13px; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  input.search { flex: 1 1 160px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+                 font: inherit; background: var(--bg); color: var(--text); }
+  button.link { border: 0; background: none; color: var(--accent); font: inherit; padding: 0; }
+  .center { text-align: center; padding: 40px 0; color: var(--hint); }
+  .act { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .act:first-of-type { border-top: 0; }
+  .act .ico { font-size: 20px; line-height: 1.2; }
+  .act .money { margin-left: auto; text-align: right; white-space: nowrap; font-weight: 600; }
+  svg.chart { width: 100%; height: 120px; display: block; margin-top: 8px; }
+  .sheet { position: fixed; inset: 0; z-index: 5; background: var(--bg2); overflow-y: auto; display: none; }
+  .sheet.on { display: block; }
+  .sheet header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; }
+  .sheet h2 { margin: 0; font-size: 18px; }
+  .wf .row { padding: 6px 0; }
+  .total { font-weight: 700; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 10px; font: inherit; font-size: 14px; text-align: left;
+         background: var(--bg2); color: var(--text); }
+  .btn:active { opacity: .7; }
+  .btn.main { background: var(--accent); color: var(--accent-text); }
+  .fine { padding: 10px 0; border-top: 1px solid var(--line); }
+  .fine:first-of-type { border-top: 0; }
+  .fine .head { display: flex; justify-content: space-between; gap: 10px; }
+  .fine .amt { color: var(--bad); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tip { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: var(--bg2); font-size: 13px; }
+  .mini { border: 0; border-radius: 10px; padding: 5px 9px; font: inherit; font-size: 12px; margin-top: 6px;
+          background: var(--bg2); color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <button class="tab on" data-tab="today">Сегодня</button>
+    <button class="tab" data-tab="profit">Прибыль</button>
+    <button class="tab" data-tab="products">Товары</button>
+    <button class="tab" data-tab="stock">Остатки</button>
+    <button class="tab" data-tab="fines">Штрафы</button>
+  </div>
+</header>
+<main id="view"><div class="center">Загрузка…</div></main>
+<div class="sheet" id="sheet"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const view = document.getElementById("view"), sheet = document.getElementById("sheet");
+const state = { tab: "today", period: "profit", filter: "all", sort: "profit", q: "", open: null };
+const data = {};
+const rub = (v) => v == null ? "—" : (Math.round(v) || 0).toLocaleString("ru-RU") + " ₽";
+const num = (v) => v == null ? "—" : Math.round(v).toLocaleString("ru-RU");
+const pct = (v) => v == null ? "—" : Math.round(v * 100) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cls = (v) => v == null ? "" : v < 0 ? "bad" : "good";
+const haptic = () => tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+
+async function load(name, refresh) {
+  try {
+    const r = await fetch(`/api/${name}${refresh ? "?refresh=1" : ""}`, { headers: { "X-Init-Data": tg ? tg.initData : "" } });
+    data[name] = r.ok ? await r.json() : { error: r.status === 403 ? "Откройте панель кнопкой в боте" : `Ошибка ${r.status}` };
+  } catch (e) { data[name] = { error: "Нет связи с сервером" }; }
+  render();
+  if (data[name] && data[name].loading) setTimeout(() => load(name), 5000);
+}
+
+function status(name, label) {
+  const s = data[name];
+  if (!s) return `<div class="center">Загрузка…</div>`;
+  if (s.error && !s.data) return `<div class="card bad">${esc(s.error)}</div>`;
+  if (!s.data) return `<div class="center">${label || "Считаю по отчёту WB… 1–3 минуты (лимит WB — 1 запрос в минуту)"}</div>`;
+  const note = s.loading ? "обновляю…" : `обновлено ${esc(s.updated)} ЕКБ`;
+  return `<p class="muted">${note} · <button class="link" onclick="refresh('${name}')">обновить</button>`
+       + (s.error ? ` · <span class="bad">${esc(s.error)}</span>` : "") + `</p>`;
+}
+function refresh(name) {
+  if (name === "actions") { load("profit", true); load("stock", true); setTimeout(() => load("actions"), 500); }
+  else load(name, true);
+}
+
+const profitItems = () => (data.profit && data.profit.data && data.profit.data.items) || [];
+const stockOf = (article) => {
+  const d = data.stock && data.stock.data;
+  return d ? d.items.find((s) => s.article === article) || null : undefined;
+};
+
+// ---------------------------------------------------------------- действия
+async function run(action, article, ev) {
+  if (ev) ev.stopPropagation();
+  try {
+    const r = await fetch("/api/run", { method: "POST", body: JSON.stringify({ action, article: article || "" }),
+      headers: { "Content-Type": "application/json", "X-Init-Data": tg ? tg.initData : "" } });
+    const j = r.ok ? await r.json() : null;
+    const msg = !j ? (r.status === 403 ? "Откройте панель кнопкой в боте" : "Не получилось: " + r.status)
+      : j.repeat ? `Уже запущено: ${j.command}. Результат придёт в чат бота.`
+      : `Запущено: ${j.command}\nРезультат и кнопки «✅ Применить» придут в чат бота.`;
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(j ? "success" : "error");
+    if (tg && tg.showAlert) tg.showAlert(msg); else alert(msg);
+  } catch (e) { if (tg && tg.showAlert) tg.showAlert("Нет связи с сервером"); }
+}
+const ACT_BTN = { stock: ["stock", "📦 План по размерам"], loss: ["prices", "💲 Цены"], buyout: ["returns", "↩️ Возвраты"],
+                  dims: ["dims", "📐 Габариты"], ads: ["ads", "📣 Реклама"] };
+const actBtn = (x) => {
+  const b = ACT_BTN[x.kind];
+  return b ? `<button class="mini" onclick="run('${b[0]}', '${esc(x.article)}', event)">${b[1]}</button>` : "";
+};
+
+// ---------------------------------------------------------------- Сегодня
+const ICON = { stock: "📦", loss: "🔻", buyout: "↩️", dims: "📐", cost: "✏️", ads: "📣", fine: "⚠️" };
+function today() {
+  const o = data.orders && data.orders.data, a = data.actions;
+  let html = "";
+  if (o) {
+    const diff = o.week_before ? Math.round(100 * (o.week - o.week_before) / o.week_before) : null;
+    html += `<div class="grid">
+      <div class="card"><div class="label">Заказы сегодня</div><div class="big">${o.today}</div>
+        <div class="sub">вчера ${o.yesterday}</div></div>
+      <div class="card"><div class="label">За 7 дней</div><div class="big">${o.week}</div>
+        <div class="sub ${diff == null ? "" : diff < 0 ? "bad" : "good"}">${diff == null ? "" : (diff > 0 ? "+" : "") + diff + "% к прошлой неделе"}</div></div>
+    </div>
+    <div class="card"><div class="label">Заказы за 28 дней</div>${chart(o.series)}
+      ${o.today_top.length ? `<div class="sub" style="margin-top:6px">Сегодня: ${o.today_top.map(([k, v]) => esc(k) + " ×" + v).join(", ")}</div>` : ""}</div>`;
+  } else html += status("orders", "Беру заказы WB…");
+  html += `<div class="card"><div class="label">Что сделать — по деньгам в месяц</div>`;
+  if (!a || (!a.data && !a.error)) html += `<div class="center">Считаю…</div>`;
+  else if (a.error && !(a.data || []).length) html += `<div class="bad">${esc(a.error)}</div>`;
+  else if (!(a.data || []).length) html += a.loading ? `<div class="center">Считаю прибыль и остатки… 1–3 минуты</div>`
+                                                    : `<div class="muted">Срочного нет 👍</div>`;
+  else html += a.data.slice(0, 15).map((x) => `<div class="act ${x.article || x.kind === "fine" ? "tap" : ""}" ${x.article ? `onclick="openItem('${esc(x.article)}')"` : x.kind === "fine" ? `onclick="goTab('fines')"` : ""}>
+      <div class="ico">${ICON[x.kind] || "•"}</div>
+      <div><div class="name"><b>${esc(x.article)}</b>${x.article ? " · " : ""}${esc(x.title)}</div><div class="sub">${esc(x.text)}</div>${actBtn(x)}</div>
+      <div class="money">${x.money ? "≈ " + rub(x.money) : ""}</div></div>`).join("");
+  html += (a && a.loading && (a.data || []).length ? `<div class="muted">обновляю…</div>` : "") + `</div>`;
+  html += `<div class="card"><div class="label" style="margin-bottom:8px">Отчёты в чат бота</div><div class="btns">
+    <button class="btn" onclick="run('ads')">📣 Реклама</button><button class="btn" onclick="run('prices')">💲 Цены</button>
+    <button class="btn" onclick="run('returns')">↩️ Возвраты и размеры</button><button class="btn" onclick="run('dims')">📐 Габариты</button>
+  </div></div>`;
+  return html;
+}
+
+function chart(series) {
+  const w = 280, h = 100, max = Math.max(1, ...series.map((x) => x.orders)), bw = w / series.length;
+  const bars = series.map((x, i) => {
+    const bh = Math.max(1, (x.orders / max) * (h - 14));
+    const last = i === series.length - 1;
+    return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(h - bh).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5"
+      fill="var(--accent)" opacity="${last ? 1 : 0.55}"><title>${x.day}: ${x.orders} заказов, ${num(x.sum)} ₽</title></rect>`;
+  }).join("");
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Заказы по дням">${bars}
+    <text x="0" y="10" font-size="9" fill="var(--hint)">${max}</text></svg>`;
+}
+
+// ---------------------------------------------------------------- Прибыль
+function profitTab() {
+  const name = state.period, s = data[name];
+  const chip = (k, t) => `<button class="chip ${state.period === k ? "on" : ""}" onclick="setPeriod('${k}')">${t}</button>`;
+  let html = `<div class="tools">${chip("profit", "Этот месяц")}${chip("profit_prev", "Прошлый месяц")}</div>` + status(name);
+  if (!s || !s.data) return html;
+  const d = s.data, p = Math.min(100, Math.max(0, 100 * (d.closed ? d.profit : d.forecast) / d.goal));
+  const top = d.items.filter((x) => x.profit > 0).slice(0, 5);
+  const worst = d.items.filter((x) => x.profit != null && x.profit < 0).slice(-5).reverse();
+  return html + `
+    <div class="card">
+      <div class="label">Чистая прибыль после рекламы и расходов, ${esc(d.period)}</div>
+      <div class="big ${cls(d.profit)}">${rub(d.profit)}</div>
+      <div class="bar"><i style="width:${p}%"></i></div>
+      <div class="muted">${d.closed ? "Итог месяца" : "Прогноз на месяц " + rub(d.forecast)} из цели ${rub(d.goal)} (${Math.round(p)}%)</div>
+      <div class="wf" style="margin-top:8px">
+        <div class="row"><div class="sub">По отчёту WB (по ${esc(d.report_to || "—")})</div><div class="num">${rub(d.report_profit)}</div></div>
+        ${d.estimate ? `<div class="row"><div class="sub">+ оценка ${esc(d.estimate.from)}–${esc(d.estimate.to)} (отчёта WB ещё нет): продано ${d.estimate.sold}, возвратов ${d.estimate.returned}</div><div class="num">${rub(d.estimate.profit)}</div></div>` : ""}
+        <div class="row"><div class="sub">− реклама${d.ads == null ? " (не получена)" : ""}</div><div class="num">${d.ads == null ? "—" : rub(-d.ads)}</div></div>
+        <div class="row"><div class="sub">− наличные расходы (/expenses)</div><div class="num">${rub(-d.cash)}</div></div>
+      </div>
+      ${d.ads_error ? `<div class="muted bad">Реклама: ${esc(d.ads_error)}</div>` : ""}
+    </div>
+    <div class="grid">
+      <div class="card"><div class="label">Продано, шт</div><div class="big">${num(d.units)}</div></div>
+      <div class="card"><div class="label">Реализация</div><div class="big">${rub(d.retail)}</div></div>
+      <div class="card"><div class="label">Логистика</div><div class="big">${rub(d.logistics)}</div>
+        <div class="sub">${d.retail ? Math.round(100 * d.logistics / d.retail) : 0}% от реализации · обратная ${rub(d.rev_logistics)}</div></div>
+      <div class="card"><div class="label">Убыточные товары</div><div class="big bad">${rub(d.losing)}</div></div>
+    </div>
+    ${d.no_cost.length ? `<div class="card warn">Нет себестоимости: ${esc(d.no_cost.join(", "))} — прибыль по ним не посчитана (/cost)</div>` : ""}
+    <div class="card"><div class="label">Больше всего прибыли</div>${top.map(item).join("")}</div>
+    ${worst.length ? `<div class="card"><div class="label">Убытки</div>${worst.map(item).join("")}</div>` : ""}`;
+}
+function setPeriod(k) { state.period = k; haptic(); if (!data[k]) load(k); render(); }
+
+// ---------------------------------------------------------------- Товары
+function stockLine(article) {
+  const a = stockOf(article), d = data.stock && data.stock.data;
+  if (a === undefined) return data.stock && data.stock.loading ? `<div class="sub">остаток: считаю…</div>` : "";
+  if (!a) return `<div class="sub">остаток: 0</div>`;
+  const c = a.days == null ? "" : a.days <= d.lead_days ? "bad" : a.days <= d.lead_days + 14 ? "warn" : "";
+  return `<div class="sub">остаток ${a.stock} шт (свой ${a.fbs}, WB ${a.wb})`
+       + (a.days == null ? "" : ` · <span class="${c}">на ${a.days} дн.</span>`) + `</div>`;
+}
+
+function item(x) {
+  const buy = x.buyout != null && x.deliveries >= 5 ? ` · выкуп <span class="${x.buyout < 0.5 ? "bad" : ""}">${pct(x.buyout)}</span>` : "";
+  return `<div class="row tap" onclick="openItem('${esc(x.article)}')"><div><div class="name">${esc(x.article)}</div>
+    <div class="sub">${num(x.units)} шт · логистика ${rub(x.units > 0 ? x.logistics / x.units : null)}/шт${buy}</div>
+    ${stockLine(x.article)}</div>
+    <div class="num"><div class="${cls(x.profit)}">${rub(x.profit)}</div>
+    <div class="sub">${x.per_unit == null ? "нет себестоимости" : rub(x.per_unit) + "/шт · " + x.margin + "%"}</div></div></div>`;
+}
+
+const SORTS = {
+  profit: ["прибыль", (a, b) => (b.profit ?? -1e12) - (a.profit ?? -1e12)],
+  loss: ["убыток", (a, b) => (a.profit ?? 1e12) - (b.profit ?? 1e12)],
+  units: ["продажи", (a, b) => b.units - a.units],
+  logistics: ["логистика/шт", (a, b) => (b.units > 0 ? b.logistics / b.units : 0) - (a.units > 0 ? a.logistics / a.units : 0)],
+  buyout: ["выкуп", (a, b) => (a.buyout ?? 2) - (b.buyout ?? 2)],
+};
+function products() {
+  const head = status("profit");
+  if (!data.profit || !data.profit.data) return head;
+  const f = state.filter, q = state.q.trim().toLowerCase();
+  const list = profitItems().filter((x) =>
+    (f === "loss" ? x.profit != null && x.profit < 0 : f === "nocost" ? x.profit == null
+     : f === "lowbuy" ? x.buyout != null && x.deliveries >= 10 && x.buyout < 0.5 : true)
+    && (!q || x.article.toLowerCase().includes(q) || x.nm.includes(q) || (x.subject || "").toLowerCase().includes(q)))
+    .sort(SORTS[state.sort][1]);
+  const chip = (k, t) => `<button class="chip ${f === k ? "on" : ""}" onclick="state.filter='${k}';haptic();render()">${t}</button>`;
+  const sorts = Object.entries(SORTS).map(([k, [t]]) => `<option value="${k}" ${state.sort === k ? "selected" : ""}>${t}</option>`).join("");
+  return head + `<div class="tools"><input class="search" placeholder="Артикул, nmId, предмет" value="${esc(state.q)}"
+      oninput="state.q=this.value;renderList()"><select class="chip" onchange="state.sort=this.value;render()">${sorts}</select></div>
+    <div class="tools">${chip("all", "Все")}${chip("loss", "Убыточные")}${chip("lowbuy", "Низкий выкуп")}${chip("nocost", "Без себестоимости")}</div>
+    <div class="card" id="list">${list.length ? list.map(item).join("") : `<div class="muted">Нет товаров</div>`}</div>`;
+}
+function renderList() {   // поиск без перерисовки поля ввода
+  const el = document.getElementById("list"), tmp = document.createElement("div");
+  tmp.innerHTML = products();
+  const fresh = tmp.querySelector("#list");
+  if (el && fresh) el.innerHTML = fresh.innerHTML;
+}
+
+// ---------------------------------------------------------------- Карточка товара
+function openItem(article) {
+  state.open = article; haptic();
+  sheet.classList.add("on"); document.body.style.overflow = "hidden";
+  if (tg && tg.BackButton) { tg.BackButton.show(); }
+  renderSheet();
+}
+function closeItem() {
+  state.open = null; sheet.classList.remove("on"); document.body.style.overflow = "";
+  if (tg && tg.BackButton) tg.BackButton.hide();
+}
+if (tg && tg.BackButton) tg.BackButton.onClick(closeItem);
+
+function renderSheet() {
+  if (!state.open) return;
+  const x = profitItems().find((i) => i.article === state.open), st = stockOf(state.open);
+  const acts = ((data.actions && data.actions.data) || []).filter((a) => a.article === state.open);
+  let html = `<header><button class="chip" onclick="closeItem()">← Назад</button><h2>${esc(state.open)}</h2></header><main>`;
+  if (acts.length) html += `<div class="card">${acts.map((a) => `<div class="act"><div class="ico">${ICON[a.kind] || "•"}</div>
+      <div><div class="name">${esc(a.title)}</div><div class="sub">${esc(a.text)}</div></div>
+      <div class="money">${a.money ? "≈ " + rub(a.money) : ""}</div></div>`).join("")}</div>`;
+  if (x) {
+    const line = (t, v, c) => `<div class="row"><div class="sub">${t}</div><div class="num ${c || ""}">${v}</div></div>`;
+    html += `<div class="card"><div class="label">${esc(x.subject)} · nmId ${esc(x.nm)} · ${esc(data.profit.data.period)}</div>
+      <div class="big ${cls(x.profit)}">${rub(x.profit)}</div>
+      <div class="sub">${num(x.units)} шт (продано ${num(x.sold)}, возвраты ${num(x.returned)})${x.per_unit != null ? " · " + rub(x.per_unit) + "/шт · маржа " + x.margin + "%" : ""}</div>
+      <div class="wf" style="margin-top:8px">
+        ${line("Покупатели заплатили (реализация)", rub(x.retail))}
+        ${line("+ скидка WB (СПП), платит WB", rub(x.spp))}
+        ${line("− комиссия WB", rub(-x.commission))}
+        ${line("− эквайринг", rub(-x.acquiring))}
+        ${line("= к перечислению", rub(x.for_pay), "total")}
+        ${line("− логистика к покупателю", rub(-x.fwd_logistics))}
+        ${line("− обратная логистика", rub(-x.rev_logistics))}
+        ${x.other ? line("− хранение, приёмка, штрафы, общие", rub(-x.other)) : ""}
+        ${line("− УСН", rub(-x.tax))}
+        ${line(`− себестоимость${x.cost != null ? " × " + num(x.cost) + " ₽" : ""}`, x.cogs == null ? "не указана" : rub(-x.cogs), x.cogs == null ? "warn" : "")}
+        ${line("= чистая прибыль", rub(x.profit), "total " + cls(x.profit))}
+      </div></div>
+      <div class="grid">
+        <div class="card"><div class="label">Выкуп</div><div class="big ${x.buyout != null && x.buyout < 0.5 ? "bad" : ""}">${pct(x.buyout)}</div>
+          <div class="sub">${num(x.deliveries)} доставок · ${rub(x.per_delivery)} за доставку</div></div>
+        <div class="card"><div class="label">Упаковка</div><div class="big">${x.liters == null ? "—" : x.liters + " л"}</div>
+          <div class="sub">${esc(x.dims || "габариты не заполнены")}${x.subject_liters ? " · обычно " + x.subject_liters + " л" : ""}</div></div>
+      </div>
+      ${x.position ? `<div class="card"><div class="label">Позиция в поиске (${esc(x.position.day)})</div>
+        <div class="big">${x.position.pos}</div><div class="sub">«${esc(x.position.query)}» · обновить: /positions ${esc(x.article)}</div></div>` : ""}`;
+  } else html += `<div class="card muted">В отчёте WB за период по товару нет операций</div>`;
+  if (st) {
+    const d = data.stock.data;
+    html += `<div class="card"><div class="label">Остатки: ${st.stock} шт (свой ${st.fbs}, WB ${st.wb}) · ${st.rate}/день
+      ${st.days != null ? "· хватит на " + st.days + " дн." : ""}${st.need ? " · заказать " + st.need : ""}</div>
+      ${st.sizes.map((z) => {
+        const c = z.days == null ? "" : z.days <= d.lead_days ? "bad" : z.days <= d.lead_days + 14 ? "warn" : "";
+        return `<div class="row"><div>Размер ${esc(z.size)}</div><div class="num">${z.stock} шт ·
+          <span class="${c}">${z.days == null ? "нет продаж" : z.days + " дн."}</span>${z.need ? " · заказать " + z.need : ""}</div></div>`;
+      }).join("")}</div>`;
+  }
+  const fd = finesData();
+  const fines = fd ? fd.items.filter((f) => f.article === state.open || (x && f.nm && f.nm === x.nm)) : [];
+  if (fines.length) {
+    const tips = [...new Set(fines.map((f) => f.advice).filter(Boolean))];
+    html += `<div class="card"><div class="label">Штрафы за 90 дней: ${fines.length} на ${rub2(fines.reduce((t, f) => t + f.amount, 0))}</div>
+      ${fines.map((f) => fineRow(f, false)).join("")}${tips.map((t) => `<div class="tip">💡 ${esc(t)}</div>`).join("")}</div>`;
+  }
+  const nm = x ? x.nm : st ? st.nm : null;
+  const a = esc(state.open), b = (k, t, main) => `<button class="btn ${main ? "main" : ""}" onclick="run('${k}', '${a}')">${t}</button>`;
+  html += `<div class="card"><div class="label" style="margin-bottom:8px">Действия — результат придёт в чат бота</div><div class="btns">
+    ${b("seo", "✍️ SEO: название и описание", true)}${b("chars", "📋 Заполнить характеристики", true)}
+    ${b("photos", "🖼 Фото как у лидера")}${b("photo_fix", "✨ Улучшить главное фото")}
+    ${b("positions", "🔎 Позиции в поиске")}${b("stock", "📦 План поставки")}
+    ${b("profit", "💰 Прибыль подробно")}${nm ? `<button class="btn" onclick="openWb('${esc(nm)}')">🛍 Открыть на WB ↗</button>` : ""}
+  </div></div>`;
+  sheet.innerHTML = html + `</main>`;
+}
+function openWb(nm) {
+  const url = `https://www.wildberries.ru/catalog/${nm}/detail.aspx`;
+  if (tg && tg.openLink) tg.openLink(url); else window.open(url, "_blank");
+}
+
+// ---------------------------------------------------------------- Штрафы
+const rub2 = (v) => v == null ? "—" : Number(v).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₽";
+const dmy = (s) => s ? s.slice(8, 10) + "." + s.slice(5, 7) + "." + s.slice(0, 4) : "";
+const finesData = () => data.penalties && data.penalties.data;
+
+function fineRow(f, withArticle) {
+  const meta = [f.order_date ? "заказ " + dmy(f.order_date) : "", "в отчёте " + dmy(f.day), f.warehouse].filter(Boolean).join(", ");
+  const ids = [f.assembly ? "задание " + f.assembly : "", f.sticker ? "стикер " + f.sticker : "",
+               f.report ? "отчёт №" + f.report : ""].filter(Boolean).join(", ");
+  const who = withArticle ? `<b class="${f.article ? "tap" : ""}" ${f.article ? `onclick="openItem('${esc(f.article)}')"` : ""}>${esc(f.article || "Общее удержание")}</b>${f.size ? " · р. " + esc(f.size) : ""}`
+                          : (f.size ? "Размер " + esc(f.size) : "");
+  return `<div class="fine"><div class="head"><div>${who}${who ? "<br>" : ""}<span>${esc(f.kind)}: ${esc(f.reason)}</span></div>
+      <div class="amt">${rub2(f.amount)}</div></div>
+    <div class="sub">${esc(meta)}</div>${ids ? `<div class="sub">${esc(ids)}</div>` : ""}</div>`;
+}
+
+function finesTab() {
+  const s = data.penalties;
+  if (!s) return `<div class="center">Загрузка…</div>`;
+  const d = s.data;
+  const note = s.loading ? "проверяю отчёты WB… (1–3 минуты)" : s.updated ? `проверено ${esc(s.updated)} ЕКБ` : "ещё не проверялось";
+  let html = `<p class="muted">${note} · <button class="link" onclick="checkFines()">проверить сейчас</button>`
+           + (s.error ? ` · <span class="bad">${esc(s.error)}</span>` : "") + `</p>`;
+  if (!d) return html;
+  if (!d.initialized) return html + `<div class="card muted">Штрафы ещё не загружались. Нажмите «проверить сейчас» — бот загрузит отчёты WB за 65 дней.</div>`;
+  if (!d.enabled) html += `<div class="card warn">Уведомления о штрафах в чат выключены (/risks on — включить). Здесь штрафы видны всё равно.</div>`;
+  const diff = d.prev30 ? Math.round(100 * (d.total30 - d.prev30) / d.prev30) : null;
+  html += `<div class="grid">
+    <div class="card"><div class="label">Штрафы за 30 дней</div><div class="big ${d.total30 ? "bad" : "good"}">${rub(d.total30)}</div>
+      <div class="sub">${d.count30} шт${diff == null ? "" : ` · <span class="${diff > 0 ? "bad" : "good"}">${diff > 0 ? "+" : ""}${diff}%</span> к прошлым 30 дн.`}</div></div>
+    <div class="card"><div class="label">За 7 дней</div><div class="big ${d.week_total ? "bad" : "good"}">${rub(d.week_total)}</div>
+      <div class="sub">${d.week_count} шт</div></div>
+  </div>`;
+  if (!d.items.length) return html + `<div class="card muted">За 90 дней штрафов и удержаний нет 👍</div>`;
+  if (d.by_reason.length) html += `<div class="card"><div class="label">Причины (30 дней)</div>${d.by_reason.map((r) => {
+      const tip = (d.items.find((i) => i.reason === r.reason) || {}).advice;
+      return `<div class="row"><div><div>${esc(r.reason)}</div>${tip ? `<div class="sub">💡 ${esc(tip)}</div>` : ""}</div><div class="num bad">${rub2(r.amount)}</div></div>`;
+    }).join("")}</div>`;
+  if (d.by_article.length) html += `<div class="card"><div class="label">Товары (30 дней)</div>${d.by_article.map((a) =>
+      `<div class="row ${a.article ? "tap" : ""}" ${a.article ? `onclick="openItem('${esc(a.article)}')"` : ""}><div><div class="name">${esc(a.article || "Общее удержание")}</div>
+       <div class="sub">${a.count} шт${a.nm ? " · nmId " + esc(a.nm) : ""}</div></div><div class="num bad">${rub2(a.amount)}</div></div>`).join("")}</div>`;
+  html += `<div class="card"><div class="label">Все штрафы за 90 дней</div>${d.items.map((f) => fineRow(f, true)).join("")}</div>`;
+  return html;
+}
+function checkFines() { haptic(); load("penalties", true); }
+function goTab(t) { const b = document.querySelector(`.tab[data-tab="${t}"]`); if (b) b.click(); }
+
+// ---------------------------------------------------------------- Остатки
+function stock() {
+  const head = status("stock", "Беру остатки WB и своего склада…");
+  const s = data.stock;
+  if (!s || !s.data) return head;
+  const d = s.data, lead = d.lead_days;
+  const rows = d.items.map((a) => {
+    const c = a.days == null ? "" : a.days <= lead ? "bad" : a.days <= lead + 14 ? "warn" : "good";
+    const low = a.sizes.filter((z) => z.days != null && z.days <= lead + 14).slice(0, 4)
+      .map((z) => `${esc(z.size)}: ${z.stock} шт`).join(", ");
+    return `<div class="row tap" onclick="openItem('${esc(a.article)}')"><div><div class="name">${esc(a.article)}</div>
+      <div class="sub">${a.stock} шт (свой ${a.fbs}, WB ${a.wb}) · ${a.rate}/день${low ? " · мало: " + low : ""}</div></div>
+      <div class="num"><div class="${c}">${a.days == null ? "нет продаж" : a.days + " дн."}</div>
+      <div class="sub">${a.need ? "заказать " + a.need : ""}</div></div></div>`;
+  }).join("");
+  const fbsNote = d.fbs_error ? `<div class="card bad">Свой склад (FBS) не загрузился: ${esc(d.fbs_error)}</div>`
+    : !d.fbs_total ? `<div class="card warn">Свой склад (FBS): WB вернул 0 шт. Проверьте остатки в кабинете</div>` : "";
+  return head + fbsNote + `<div class="card"><div class="muted">Свой склад: ${num(d.fbs_total)} шт · красным — закончится раньше, чем дойдёт поставка (${lead} дн.)</div>${rows}</div>`;
+}
+
+// ---------------------------------------------------------------- общее
+function render() {
+  const t = state.tab;
+  view.innerHTML = t === "today" ? today() : t === "profit" ? profitTab() : t === "products" ? products()
+                 : t === "fines" ? finesTab() : stock();
+  renderSheet();
+}
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+  state.tab = b.dataset.tab; haptic(); window.scrollTo(0, 0); render();
+}));
+load("orders"); load("profit"); load("stock"); load("actions"); load("penalties");
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "wb-seller-bot",
+  "owner": {
+    "name": "wb-seller-bot contributors"
+  },
+  "description": "Claude plugins for a Wildberries shop.",
+  "plugins": [
+    {
+      "name": "wb-seller",
+      "source": "./plugins/wb-seller",
+      "description": "Wildberries seller assistant: shop context, WB unit economics, bot CSV analysis, card texts."
+    }
+  ]
+}
